@@ -47,6 +47,11 @@ python tools/control_fy.py perf index.html
 - **改性能**：perf 探针 A/B 各 ≥3 轮取中位（教训：单样本不作数）
 - **改数据/文本**：`python verify.py` + `tools/check_stats.py` 全部一致
 - **改 UI**：screenshot + 对应 pose 页（tests/*_pose.html）
+- **改 UI（多状态 / 移动端 / 深度视觉排查）**：`python tools/visual_tour.py [fast|desktop|mobile|wide|3d|3dm]`
+  ——预设驱动全站界面态逐张截图（fast 8 态抽检 · desktop 28 态 · mobile 390×844 19 态…），
+  硬断言「视口全程一致 + 左上无蓝竖条」任一不过即红；证据在 docs/evidence/tour/<preset>/。
+  单张移动端截图：`control_fy.py screenshot index.html m.png --viewport 390x844@2`。
+  对着生产站取证：前置 `FY_BASE=https://<站点>/` 即可（端口自动取 FY_CDP_PORT）
 - **改启动/入口逻辑**：`python tools/boot_smoke.py`（真页心电图——脚本前置注入错误采集，2D 10 步 / 3D 5 步全入口驱动，任一错误即红）
 - **改 SW/离线逻辑**：`python tools/offline_check.py`（断网硬重载 → 壳·地图·府卡三验，SHELL 预存实证）
 

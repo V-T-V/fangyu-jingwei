@@ -253,12 +253,12 @@ def cmd_drive(page, wait_expr, timeout):
              "testlog": log.strip()[:2000]})
 
 
-def cmd_screenshot(page, path, wait_expr, click_sel=None):
+def cmd_screenshot(page, path, wait_expr, click_sel=None, viewport=None):
     if not os.path.isabs(path):
         os.makedirs(EVIDENCE_DIR, exist_ok=True)
         path = os.path.join(EVIDENCE_DIR, path)
     expr = wait_expr or "document.readyState === 'complete'"
-    with CDP(page, expr, 45) as c:
+    with CDP(page, expr, 45, viewport=viewport) as c:
         ms = c.wait_ready()
         if ms is None:
             fail("等待超时，未截图", f"换 --wait 表达式（当前：{expr}）")
@@ -325,10 +325,19 @@ def main():
         cmd_drive(page, w, t)
     elif cmd == "screenshot":
         if len(rest) < 2:
-            fail("参数不足", "screenshot <page> <out.png> [--wait EXPR] [--click CSS选择器]")
+            fail("参数不足", "screenshot <page> <out.png> [--wait EXPR] [--click CSS选择器] [--viewport WxH[@scale]]")
         w = rest[rest.index("--wait") + 1] if "--wait" in rest else None
         k = rest[rest.index("--click") + 1] if "--click" in rest else None
-        cmd_screenshot(rest[0], rest[1], w, k)
+        vp = None
+        if "--viewport" in rest:
+            spec = rest[rest.index("--viewport") + 1]
+            try:
+                dim, _, sc = spec.partition("@")
+                vw, vh = (int(x) for x in dim.lower().split("x"))
+                vp = (vw, vh, vw < 700, int(sc or 2))   # 手机宽度默认按触屏模拟、2x 截图
+            except Exception:
+                fail("--viewport 格式应为 390x844 或 390x844@2", "例：--viewport 390x844@2（默认即 @2）")
+        cmd_screenshot(rest[0], rest[1], w, k, vp)
     elif cmd == "perf":
         cmd_perf(rest[0] if rest else "index.html")
     elif cmd == "cleanup":
