@@ -99,7 +99,9 @@ nav button.on{color:var(--ink)}
 nav button.on::after{transform:scaleX(1)}
 nav button:hover{color:var(--cinnabar-d)}
 /* 检索 */
-#searchwrap{position:relative;align-self:flex-start;flex:0 1 300px}
+/* 332px：占位文字「检府·州·县名，如 顺德府 / 山阳县」带 2px 字距约 285px，加右图标区 34 + 左内边距 13；
+   原 300px 下末字「县」被截半（2026-12-03 主会话亲验九站扫视首发） */
+#searchwrap{position:relative;align-self:flex-start;flex:0 1 332px}
 #search{
   width:100%;padding:9px 34px 9px 13px;
   background:linear-gradient(180deg,var(--silk-3),var(--silk-2));

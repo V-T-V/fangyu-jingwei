@@ -3,25 +3,25 @@
              TILES 瓦片限额存（stale-while-revalidate）
    VERSION 与 index.html 的 ?v 同步递增（当前 v126）。 */
 
-const VERSION = "v126";
+const VERSION = "v127";
 const SHELL = `fy-${VERSION}-shell`;
 const TEXTS = `fy-${VERSION}-texts`;
 const TILES = `fy-${VERSION}-tiles`;
 const TILE_CAP = 1200;          // 瓦片上限（约 40MB），超限整体重置
 const SHELL_FILES = [
   "./", "./index.html", "./manifest.json",
-  "./css/main.css?v=126",
+  "./css/main.css?v=127",
   "./vendor/leaflet.js", "./vendor/leaflet.css",
   "./data/site_data.js", "./data/mentions.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png",
-  "./js/config.js?v=126", "./js/map.js?v=126", "./js/territory.js?v=126", "./js/panels.js?v=126",
-  "./js/rail.js?v=126", "./js/search.js?v=126", "./js/reader.js?v=126",
-  "./js/bookmarks.js?v=126", "./js/ft_core.js?v=126", "./js/fulltext.js?v=126", "./js/app.js?v=126",
-  "./js/modes.js?v=126", "./js/analytics.js?v=126",
-  "./js/wenxin.js?v=126",
+  "./js/config.js?v=127", "./js/map.js?v=127", "./js/territory.js?v=127", "./js/panels.js?v=127",
+  "./js/rail.js?v=127", "./js/search.js?v=127", "./js/reader.js?v=127",
+  "./js/bookmarks.js?v=127", "./js/ft_core.js?v=127", "./js/fulltext.js?v=127", "./js/app.js?v=127",
+  "./js/modes.js?v=127", "./js/analytics.js?v=127",
+  "./js/wenxin.js?v=127",
   "./js/ftworker.js",
-  "./js/bian.js?v=126",
-  "./js/xrev.js?v=126",
+  "./js/bian.js?v=127",
+  "./js/xrev.js?v=127",
 ];
 
 self.addEventListener("install", e => {
