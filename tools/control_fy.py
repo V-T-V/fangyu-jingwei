@@ -75,7 +75,7 @@ def cmd_serve(action, dry=False):
         p = subprocess.Popen(
             [sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0))
         open(PID_FILE, "w").write(str(p.pid))
         for _ in range(30):
             if http_up():
@@ -161,7 +161,8 @@ class CDP:
              "--no-default-browser-check", "--disable-background-networking", "--disable-component-update",
              "--disable-sync", "--disable-default-apps", "--metrics-recording-only",
              f"--remote-debugging-port={self.port}", f"--user-data-dir={prof}", "about:blank"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         base = f"http://127.0.0.1:{self.port}"
         for _ in range(75):
             try:

@@ -48,7 +48,8 @@ def main():
     proc = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--window-size=1440,900",
         "--no-first-run", f"--remote-debugging-port={PORT}",
         f"--user-data-dir={prof}", "about:blank"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         import websocket
         base = f"http://127.0.0.1:{PORT}"

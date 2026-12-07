@@ -55,7 +55,8 @@ prof = tempfile.mkdtemp(prefix="fyperf_")
 proc = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu",
     "--no-first-run", "--remote-debugging-port=%d" % PORT,
     "--user-data-dir=" + prof, "about:blank"],
-    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 try:
     base = "http://127.0.0.1:%d" % PORT
     for _ in range(75):
