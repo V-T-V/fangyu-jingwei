@@ -3,8 +3,9 @@
 一键无头回归套件：python run_tests.py
 依次以无头 Edge 打开 test_*.html 断言页，解析 TESTLOG，
 FAIL 行逐条列出；退出码 0=全过 / 1=有失败。
+采集通道全走 CDP 真实时间（Edge 159 起 --dump-dom 失效，2026-12-30）。
 """
-import re, subprocess, sys, tempfile, os
+import subprocess, sys, tempfile, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
 from fy_reap import reap_browser   # 收尸共享版（教训 9，tools/fy_reap.py）
 
@@ -50,28 +51,83 @@ try:
 except Exception as _e:
     print("✗ 本地服务不可达：%s —— 请先起服务（如 python -m http.server 9200，或设 FY_BASE）" % BASE); sys.exit(1)
 
+# ── 14 页 TESTLOG 采集：CDP 传输 ──
+# 2026-12-30 教训：Edge 159.0.4402.78 起 --dump-dom 在三种 headless 形态下均
+# rc0 零输出（14 页集体"无日志产出"假红）；CDP 通道不受影响（test_3d 照常绿）。
+# 断言、页面、解析口径一概未动——只把采集传输从 --dump-dom 换成
+# Runtime.evaluate 轮询 #testlog，以页面原有的 ENDLOG 为完成信号。
+import json as _json, urllib.request as _ur, time as _time
+try:
+    import websocket as _wsmod   # control_fy 同款依赖（ci.yml / audit.yml 已装）
+except ImportError:
+    print("✗ 缺 websocket-client：pip install websocket-client"); sys.exit(1)
+
+def run_testlog_page(page):
+    port = int(os.environ.get("FY_CDP_PORT", "9333"))
+    prof = tempfile.mkdtemp(prefix="fyprof_")          # 每页全新 profile，杜绝 HTTP 缓存旧页
+    proc = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu",
+        "--no-first-run", "--remote-debugging-port=%d" % port,
+        "--user-data-dir=" + prof, "about:blank"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        base = "http://127.0.0.1:%d" % port
+        for _ in range(75):                            # 等调试端口就绪（15s）
+            try:
+                _ur.urlopen(base + "/json/version", timeout=1).read(); break
+            except Exception:
+                _time.sleep(.2)
+        else:
+            raise RuntimeError("CDP 端口 15s 未就绪")
+        req = _ur.Request(base + "/json/new?" + BASE + page, method="PUT")
+        tabinfo = _json.loads(_ur.urlopen(req, timeout=5).read())
+        ws = None
+        for _ in range(50):                            # 等 tab 的 ws 端点出现（10s）
+            tabs = _json.loads(_ur.urlopen(base + "/json/list", timeout=5).read())
+            ep = next((t.get("webSocketDebuggerUrl") for t in tabs
+                       if t.get("id") == tabinfo["id"]), None)
+            if ep:
+                ws = _wsmod.create_connection(ep, timeout=10); break
+            _time.sleep(.2)
+        if ws is None:
+            raise RuntimeError("tab ws 端点 10s 未出现")
+        _id = [0]
+        def _ev(expr):
+            _id[0] += 1
+            ws.send(_json.dumps({"id": _id[0], "method": "Runtime.evaluate",
+                                 "params": {"expression": expr, "returnByValue": True}}))
+            while True:
+                r = _json.loads(ws.recv())
+                if r.get("id") == _id[0]:
+                    return ((r.get("result", {}).get("result", {}) or {}).get("value") or "")
+        text = ""
+        deadline = _time.time() + 90                   # 真实时间窗；到点则收割当时进度（同旧口径）
+        while _time.time() < deadline:
+            text = _ev("(document.getElementById('testlog')||{}).textContent || ''")
+            if "ENDLOG" in text:
+                break
+            _time.sleep(1)
+        ws.close()
+        if "TESTLOG" not in text:
+            fails.append((page, ["脚本未产出 TESTLOG"]))
+            print("✗ %-20s 无日志产出" % page)
+            return
+        lines = [l.strip() for l in text.splitlines()
+                 if l.strip() and l.strip() not in ("TESTLOG", "ENDLOG")]
+        bad = [l for l in lines if "FAIL" in l]
+        status = "✓" if not bad else "✗"
+        print("%s %-20s %d 项断言%s" % (status, page, len(lines), "" if not bad else "："))
+        for l in bad:
+            fails.append((page, [l]))
+            print("    FAIL  " + l)
+    except Exception as e:
+        fails.append((page, ["CDP 采集失败 " + str(e)]))
+        print("✗ %-20s CDP 采集失败（%s）" % (page, e))
+    finally:
+        reap_browser(proc, port)                        # 收尸共享版（教训 9）
+
 for page in PAGES:
-    out = os.path.join(tempfile.gettempdir(), "fytest_%s.html" % page)
-    prof = tempfile.mkdtemp(prefix="fyprof_")          # 每次全新 profile，杜绝 HTTP 缓存旧页
-    r = subprocess.run(
-        [EDGE, "--headless=new", "--disable-gpu", "--no-first-run",
-         "--user-data-dir=" + prof, "--virtual-time-budget=16000",
-         "--dump-dom", BASE + page],
-        capture_output=True, timeout=240)
-    html = r.stdout.decode("utf-8", errors="replace")
-    m = re.search(r'id="testlog"[^>]*>([^<]*)<', html)
-    if not m or "TESTLOG" not in (m.group(1) or ""):
-        fails.append((page, ["脚本未产出 TESTLOG"]))
-        print("✗ %-20s 无日志产出" % page)
-        continue
-    lines = [l.strip() for l in m.group(1).splitlines()
-             if l.strip() and l.strip() not in ("TESTLOG", "ENDLOG")]
-    bad = [l for l in lines if "FAIL" in l]
-    status = "✓" if not bad else "✗"
-    print("%s %-20s %d 项断言%s" % (status, page, len(lines), "" if not bad else "："))
-    for l in bad:
-        fails.append((page, [l]))
-        print("    FAIL  " + l)
+    run_testlog_page(page)
 
 
 # ── 3D 页（MapLibre 与虚拟时间不合）：CDP 真实时间 + 标题协议 ──
@@ -86,7 +142,8 @@ def run_cdp_test(page, _attempts=3):
         proc = _sp.Popen([EDGE, "--headless=new", "--disable-gpu", "--use-angle=swiftshader",
             "--no-first-run", "--remote-debugging-port=%d" % port,
             "--user-data-dir=" + prof, "about:blank"],
-            stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+            stdout=_sp.DEVNULL, stderr=_sp.DEVNULL,
+            creationflags=getattr(_sp, "CREATE_NO_WINDOW", 0))
         try:
             base = "http://127.0.0.1:%d" % port
             _ready = False
@@ -164,4 +221,4 @@ print()
 if fails:
     print("回归未过：%d 个失败项" % sum(len(f[1]) for f in fails))
     sys.exit(1)
-print("回归通过：%d 页 × 全部断言（%d 无头 + %d CDP 真实时间）" % (len(PAGES)+len(CDP_PAGES), len(PAGES), len(CDP_PAGES)))
+print("回归通过：%d 页 × 全部断言（CDP 真实时间：%d TESTLOG 轮询 + %d 标题协议）" % (len(PAGES)+len(CDP_PAGES), len(PAGES), len(CDP_PAGES)))
