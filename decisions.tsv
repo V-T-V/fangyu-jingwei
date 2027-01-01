@@ -25,3 +25,4 @@
 2026-12-29T09:28+0800	audit	维持 clean	锚点全在活体绿	audit_features.py --live state:clean（首跑 1 页瞬时假红·run_tests 复跑 16 页全绿·重审 clean）	done
 2026-12-30T09:07+0800	audit	blocked	run_tests 退出：回归未通过（14 页失败）	根因：Edge 自动更新至 159.0.4402.78，--dump-dom 三种 headless 形态均 rc0 零输出；CDP 通道正常（test_3d 23 断言·test_ft_worker 8 断言全绿）；server/doctor 六项绿；无产品代码改动	blocked
 2026-12-31T09:12+0800	audit	维持 clean	锚点全在活体绿	audit_features.py --live state:clean（九域全绿·含 14 页活体扫掠）；晨间非审计流程修复采集通道：Edge 159 致 --dump-dom 失效→14 页切 CDP 轮询（断言未动·16 页全绿）	done
+2027-01-01T09:03+0800	audit	维持 clean	锚点全在活体绿	audit_features.py --live state:clean（九域全绿·含 14 页活体扫掠·CDP 采集通道次日复验正常）	done
